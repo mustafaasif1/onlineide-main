@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: project-service
+  profiles:
+    active: ${PROFILE:dev}
+server:
+  port: ${SERVER_PORT:8080}
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka/}
+  instance:
+    preferIpAddress: true

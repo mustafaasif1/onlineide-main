@@ -1,0 +1,34 @@
+package edu.tum.ase.project.service;
+
+import edu.tum.ase.project.model.Project;
+import edu.tum.ase.project.repository.ProjectRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+@Service
+public class ProjectService {
+    @Autowired
+    private ProjectRepository projectRepository;
+
+    public Project createProject(final Project project) {
+        return projectRepository.save(project);
+    }
+
+    public Project findByName(String name) {
+        return projectRepository.findByName(name);
+    }
+
+    public List<Project> getProjects() {
+        return projectRepository.findAll();
+    }
+
+    public Project updateProject(Project project) {
+        return projectRepository.save(project);
+    }
+
+    public void deleteByName(final String name) {
+        this.projectRepository.delete(findByName(name));
+    }
+}

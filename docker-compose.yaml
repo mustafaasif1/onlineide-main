@@ -1,0 +1,86 @@
+version: "3.7"
+services:
+  eureka:
+    container_name: eureka
+    environment:
+      - SERVER_PORT=8761
+      - EUREKA_URI=http://eureka:8761/eureka/
+    build:
+      context: eureka
+      dockerfile: Dockerfile
+    image: onlineide/eureka
+    restart: on-failure
+    ports:
+      - 8761:8761
+
+  api-gateway:
+    container_name: api-gateway
+    environment:
+      - EUREKA_URI=http://eureka:8761/eureka/
+    build:
+      context: api-gateway
+      dockerfile: Dockerfile
+    image: onlineide/api-gateway
+    restart: on-failure
+    ports:
+      - 8082:8082
+    depends_on:
+      - eureka
+
+  compiler:
+    container_name: compiler
+    environment:
+      - EUREKA_URI=http://eureka:8761/eureka/
+      - SERVER_PORT=8081
+    build:
+      context: compiler
+      dockerfile: Dockerfile
+    image: onlineide/compiler
+    restart: on-failure
+    ports:
+      - 8081:8081
+    depends_on:
+      - eureka
+
+  darkmode:
+    container_name: darkmode
+    environment:
+      - EUREKA_URI=http://eureka:8761/eureka/
+    build:
+      context: dark-mode/microservice
+      dockerfile: Dockerfile
+    image: onlineide/darkmode
+    restart: on-failure
+    ports:
+      - 8083:8083
+    depends_on:
+      - eureka
+
+  project:
+    container_name: project
+    environment:
+      - PROFILE=dev
+      - POSTGRES_PASSWORD=yo
+      - POSTGRES_USER=sa
+      - POSTGRES_DB=testdb
+      - JDBC_URL=jdbc:h2:mem:testdb
+      - EUREKA_URI=http://eureka:8761/eureka/
+    build:
+      context: project
+      dockerfile: Dockerfile
+    image: onlineide/project
+    ports:
+      - 8080:8080
+    depends_on:
+      - eureka
+      - db
+
+  db:
+    container_name: db
+    environment:
+      - POSTGRES_PASSWORD=yo
+      - POSTGRES_USER=sa
+      - POSTGRES_DB=testdb
+    image: postgres:15
+    ports:
+      - 5432:5432

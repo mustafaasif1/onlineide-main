@@ -1,0 +1,304 @@
+# You can override the included template(s) by including variable overrides
+# SAST customization: https://docs.gitlab.com/ee/user/application_security/sast/#customizing-the-sast-settings
+# Secret Detection customization: https://docs.gitlab.com/ee/user/application_security/secret_detection/#customizing-settings
+# Dependency Scanning customization: https://docs.gitlab.com/ee/user/application_security/dependency_scanning/#customizing-the-dependency-scanning-settings
+# Container Scanning customization: https://docs.gitlab.com/ee/user/application_security/container_scanning/#customizing-the-container-scanning-settings
+# Note that environment variables can be set in several places
+# See https://docs.gitlab.com/ee/ci/variables/#cicd-variable-precedence
+
+# sast:
+#   stage: test
+
+image: maven:3.6.3-openjdk-17
+
+variables:
+  POSTGRES_DB: testdb
+  POSTGRES_USER: sa
+  POSTGRES_PASSWORD: ""
+
+before_script:
+  - cd $CI_PROJECT_DIR
+
+after_script:
+  - cd $CI_PROJECT_DIR
+
+stages:
+  - build
+  - test
+  - package
+  - publish
+  - deploy
+
+include:
+  - template: Security/SAST.gitlab-ci.yml
+
+
+
+#build jobs
+eureka:build:
+  stage: build
+  script:
+    - cd eureka/ && mvn clean compile
+    - mvn clean compile
+  only:
+    changes:
+        - security/**/*
+
+api-gateway:build:
+  stage: build
+  script:
+    - cd api-gateway/ && mvn clean compile
+    - mvn clean compile
+  only:
+    changes:
+        - api-gateway/**/*
+
+compiler:build:
+  stage: build
+  script:
+    - cd compiler/ && mvn clean compile
+    - mvn clean compile
+  only:
+    changes:
+        - compiler/**/*
+
+dark-mode:build:
+  stage: build
+  script:
+    - cd dark-mode/microservice && mvn clean compile
+    - mvn clean compile
+  only:
+    changes:
+        - dark-mode/microservice/**/*
+
+project:build:
+  stage: build
+  script:
+    - cd project/ && mvn clean compile
+    - mvn clean compile
+  only:
+    changes:
+        - project/**/*
+
+  # db:build:
+  # stage: build
+  # script:
+  #   - cd db/ && mvn clean compile
+  #   - mvn clean compile
+  # only:
+  #   changes:
+  #       - db/**/*
+
+
+
+# test_api_gateway:
+#   stage: test
+#   script:
+#     - echo "Testing api-gateway"
+#     - mvn -f api-gateway/pom.xml test
+#   rules:
+#     - changes:
+#         - "api-gateway/**/*"
+
+# test_compiler:
+#   stage: test
+#   script:
+#     - echo "Testing compiler application"
+#     - mvn -f compiler/pom.xml test
+#   rules:
+#     - changes:
+#         - "compiler/**/*"
+
+# test_project:
+#   stage: test
+#   services:
+#     - postgres
+#   variables:
+#     JDBC_URL: "jdbc:postgresql://postgres/testdb"
+#   script:
+#     - echo "Testing project application"
+#     - mvn -f project/pom.xml test
+#   rules:
+#     - changes:
+#         - "project/**/*"
+
+# test_security:
+#   stage: test
+#   script:
+#     - echo "Testing security application"
+#     - mvn -f security/pom.xml test
+#   rules:
+#     - changes:
+#         - "security/**/*"
+
+# api-gateway:package:
+#   stage: package
+#   script: cd api-gateway/ && mvn package -DskipTests=true
+#   artifacts:
+#     paths:
+#       - api-gateway/target/*.jar
+#   only:
+#     changes:
+#       - api-gateway//*
+
+# eureka-service:package:
+#   stage: package
+#   script: cd eureka/ && mvn package -DskipTests=true
+#   artifacts:
+#     paths:
+#       - eureka/target/*.jar
+#   only:
+#     changes:
+#       - eureka//*
+
+# compiler-service:package:
+#   stage: package
+#   script: cd compiler/ && mvn package -DskipTests=true
+#   artifacts:
+#     paths:
+#       - compiler/target/*.jar
+#   only:
+#     changes:
+#       - compiler//*
+
+# project-service:package:
+#   stage: package
+#   script: cd project/ && mvn package -DskipTests=true
+#   artifacts:
+#     paths:
+#       - project/target/*.jar
+#   only:
+#     changes:
+#       - project//*
+
+# darkmode-service:package:
+#   stage: package
+#   script: cd dark-mode/microservice/ && mvn package -DskipTests=true
+#   artifacts:
+#     paths:
+#       - dark-mode/microservice/target/*.jar
+#   only:
+#     changes:
+#       - dark-mode/microservice//*
+
+# #publish jobs
+
+# api-gateway:publish:
+#   stage: publish
+#   image: docker:24.0.5
+#   services:
+#     - docker:24.0.5-dind
+   
+#       # entrypoint: ["env", "-u", "DOCKER_HOST"]
+#       # command: ["dockerd-entrypoint.sh"]
+#   script:
+#     - cd api-gateway/
+#     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+#     - docker pull $IMAGE_NAME:latest || true
+#     - docker build --tag $IMAGE_NAME:latest .
+#     - docker push $IMAGE_NAME:latest
+#   variables:
+#     DOCKER_DRIVER: overlay2
+#     # DOCKER_HOST: tcp://thedockerhost:2375
+#     IMAGE_NAME: $CI_REGISTRY_IMAGE/api-gateway
+#     # DOCKER_TLS_CERTDIR: ""
+#   only:
+#     changes:
+#       - api-gateway//*
+
+
+# compiler:publish:
+#   stage: publish
+#   image: docker:24.0.5
+#   services:
+#     - name: docker:24.0.5-dind
+#       entrypoint: ["dockerd-entrypoint.sh", "--tls=false"]
+#   script:
+#     - cd compiler/
+#     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+#     - docker pull $IMAGE_NAME:latest || true
+#     - docker build --tag $IMAGE_NAME:latest .
+#     - docker push $IMAGE_NAME:latest
+#   variables:
+#     DOCKER_DRIVER: overlay2
+#     # DOCKER_HOST: tcp://docker:2375
+#     IMAGE_NAME: $CI_REGISTRY_IMAGE/compiler
+#   only:
+#     changes:
+#       - compiler/**/*
+
+# dark-mode:publish:
+#   stage: publish
+#   image: docker:24.0.5
+#   services:
+#     - docker:24.0.5-dind
+#   script:
+#     - cd dark-mode/microservice/
+#     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+#     - docker pull $IMAGE_NAME:latest || true
+#     - docker build --tag $IMAGE_NAME:latest .
+#     - docker push $IMAGE_NAME:latest
+#   variables:
+#     DOCKER_DRIVER: overlay2
+#     # DOCKER_HOST: tcp://docker:2375
+#     IMAGE_NAME: $CI_REGISTRY_IMAGE/dark-mode
+#   only:
+#     changes:
+#       - dark-mode/microservice/**/*
+
+# project:publish:
+#   stage: publish
+#   image: docker:24.0.5
+#   services:
+#     - docker:24.0.5-dind
+#   script:
+#     - cd project/
+#     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+#     - docker pull $IMAGE_NAME:latest || true
+#     - docker build --tag $IMAGE_NAME:latest .
+#     - docker push $IMAGE_NAME:latest
+#   variables:
+#     DOCKER_DRIVER: overlay2
+#     # DOCKER_HOST: tcp://docker:2375
+#     IMAGE_NAME: $CI_REGISTRY_IMAGE/project
+#   only:
+#     changes:
+#       - project/**/*
+
+# security:publish:
+#   stage: publish
+#   image: docker:24.0.5
+#   services:
+#     - docker:24.0.5-dind
+#   script:
+#     - cd security/
+#     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+#     - docker pull $IMAGE_NAME:latest || true
+#     - docker build --tag $IMAGE_NAME:latest .
+#     - docker push $IMAGE_NAME:latest
+#   variables:
+#     DOCKER_DRIVER: overlay2
+#     # DOCKER_HOST: tcp://docker:2375
+#     IMAGE_NAME: $CI_REGISTRY_IMAGE/security
+#   only:
+#     changes:
+#       - security/**/*
+
+deploy:gcp:
+  stage: deploy
+  image: ubuntu:22.04
+  script:
+    - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
+    - eval $(ssh-agent -s)
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - echo -e "Host *\n\tStrictHostKeyChecking no\n\n" > ~/.ssh/config
+    - scp -r docker-compose.prod.yaml $SSH_HOST:~/
+    - ssh $SSH_HOST "sudo docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY"
+    - ssh $SSH_HOST "sudo docker compose -f docker-compose.prod.yaml && sudo docker compose -f docker-compose.prod.yaml up --force-recreate --build -d"
+  variables:
+    SSH_HOST: kumiema@34.125.123.108
+ 
+
+

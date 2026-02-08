@@ -1,0 +1,51 @@
+spring:
+  security:
+    oauth2:
+      client:
+        provider:
+          gitlab:
+            authorization-uri: https://gitlab.lrz.de/oauth/authorize
+            token-uri: https://gitlab.lrz.de/oauth/token
+            user-info-uri: https://gitlab.lrz.de/api/v4/user
+            user-name-attribute: username
+        registration:
+          gitlab:
+            provider: gitlab
+            redirect-uri: ${GITLAB_APP_REDIRECT:http://localhost:8082/login/oauth2/code/gitlab}
+            authorization-grant-type: authorization_code
+            client-id: 9028d21a5494e469e914212223f4946f2af775dc9a907c8dfc69042b118b2895 
+            client-secret: gloas-23ad275c44aee1766a3b2e100b4f5557aff235e17718a3079945b3ae5f1518a5          
+  application:
+    name: api-gateway
+  main:
+    web-application-type: reactive
+  cloud:
+    gateway:
+      routes:
+        - id: frontend-service
+          uri: lb://frontend-service
+          predicates:
+            - Path=/ui/**
+        - id: project-service
+          uri: lb://PROJECT-SERVICE
+          predicates:
+            - Path=/api/projects/**
+          filters:
+            - TokenRelay=
+            - RemoveRequestHeader=Cookie,Set-Cookie
+        - id: compiler-service
+          uri: lb://COMPILER-SERVICE
+          predicates:
+            - Path=/api/compile/**
+        - id: darkmode-service
+          uri: lb://DARKMODE-SERVICE
+          predicates:
+            - Path=/api/dark-mode/**
+server:
+  port: ${SERVER_PORT:8082}
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka/}
+  instance:
+    preferIpAddress: true

@@ -1,0 +1,69 @@
+version: "3.7"
+services:
+  security:
+    container_name: eureka
+    environment:
+      - SERVER_PORT=8761
+      - EUREKA_URI:http://localhost:8761/eureka/
+    image: gitlab.lrz.de:5005/ase23-echinger-stausee/onlineide/eureka
+    restart: on-failure
+    network_mode: "host"
+    ports:
+      - 8761:8761
+
+  api-gateway:
+    container_name: api-gateway
+    environment:
+      - SERVER_PORT=8082
+    image: gitlab.lrz.de:5005/ase23-echinger-stausee/onlineide/api-gateway
+    restart: on-failure
+    network_mode: "host"
+    ports:
+      - 8082:8082
+
+  compiler:
+    container_name: compiler
+    environment:
+      - SERVER_PORT=8081
+    image: gitlab.lrz.de:5005/ase23-echinger-stausee/onlineide/compiler
+    restart: on-failure
+    network_mode: "host"
+    ports:
+      - 8081:8081
+
+  darkmode:
+    container_name: darkmode
+    environment:
+      - SERVER_PORT=8083
+    image: gitlab.lrz.de:5005/ase23-echinger-stausee/onlineide/darkmode
+    restart: on-failure
+    network_mode: "host"
+    ports:
+      - 8083:8083
+
+  project:
+    container_name: project
+    environment:
+      - SERVER_PORT=8080
+      - PROFILE=dev
+      - POSTGRES_PASSWORD=yo
+      - POSTGRES_USER=sa
+      - POSTGRES_DB=testdb
+      - JDBC_URL=jdbc:h2:mem:testdb
+    image: gitlab.lrz.de:5005/ase23-echinger-stausee/onlineide/project
+    network_mode: "host"
+    ports:
+      - 8080:8080
+    depends_on:
+      - db
+
+  db:
+    container_name: db
+    environment:
+      - POSTGRES_PASSWORD=yo
+      - POSTGRES_USER=sa
+      - POSTGRES_DB=testdb
+    image: postgres:15
+    network_mode: "host"
+    ports:
+      - 5432:5432

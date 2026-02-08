@@ -1,0 +1,19 @@
+# use in memory H2 database for dev profile
+spring:
+  datasource:
+    # allow setting database url from the command line, default to jdbc:h2:mem:testdb
+    url: ${JDBC_URL:jdbc:h2:mem:testdb}
+    driver-class-name: org.h2.Driver
+    username: ${POSTGRES_USER:sa}
+    password: ${POSTGRES_PASSWORD:yo}
+  h2:
+    console:
+      enabled: true
+    database:
+      name: ${POSTGRES_DB:testdb}
+      platform: h2
+    jpa:
+      hibernate:
+        ddl-auto: update
+      show-sql: true
+database.port: ${DB_PORT}
